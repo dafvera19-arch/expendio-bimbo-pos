@@ -647,8 +647,8 @@ function drawQuick(){
   groups[cat].forEach(function(p){
    var out=!Number.isFinite(Number(p.stock))||Number(p.stock)<=0;
    var image=p.imagen
-    ? '<img class="tile-image" src="'+safe(p.imagen)+'" alt="'+safe(p.nombre)+'" onerror="this.outerHTML=\'<div class=&quot;tile-image-placeholder&quot;>📦</div>\'">'
-    : '<div class="tile-image-placeholder">📦</div>';
+    ? '<img class="tile-image" src="'+safe(p.imagen)+'" alt="'+safe(p.nombre)+'" onerror="this.remove()">'
+    : '';
    h+='<div class="product-tile'+(out?' tile-out':'')+'" role="button" tabindex="'+(out?'-1':'0')+'" aria-label="'+safe(p.nombre)+(out?' agotado':' agregar al carrito')+'" data-qadd="'+safe(p.id)+'" '+(out?'aria-disabled="true"':'')+'>'
     +image
     +'<div class="tile-info">'
@@ -829,8 +829,8 @@ function drawQuick(){
   groups[cat].forEach(function(p){
    var out=Number(p.stock)<=0;
    var image=p.imagen
-    ? '<img class="tile-image" src="'+safe(p.imagen)+'" alt="'+safe(p.nombre)+'" onerror="this.outerHTML=\'<div class="tile-image-placeholder">📦</div>\'">'
-    : '<div class="tile-image-placeholder">📦</div>';
+    ? '<img class="tile-image" src="'+safe(p.imagen)+'" alt="'+safe(p.nombre)+'" onerror="this.remove()">'
+    : '';
    h+='<div class="product-tile'+(out?' tile-out':'')+'" role="button" tabindex="'+(out?'-1':'0')+'" aria-label="'+safe(p.nombre)+(out?' agotado':' agregar al carrito')+'" data-qadd="'+safe(p.id)+'" '+(out?'aria-disabled="true"':'')+'>'
     +image
     +'<div class="tile-info">'
@@ -875,8 +875,8 @@ drawQuick=function(){
   groups[category].forEach(function(p){
    var stock=Number(p.stock),out=!Number.isFinite(stock)||stock<=0;
    var image=p.imagen
-    ? '<img class="tile-image" src="'+escapeHtml(p.imagen)+'" alt="'+escapeHtml(p.nombre)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><div class="tile-image-placeholder" style="display:none">📦</div>'
-    : '<div class="tile-image-placeholder">📦</div>';
+    ? '<img class="tile-image" src="'+safe(p.imagen)+'" alt="'+safe(p.nombre)+'" onerror="this.remove()">'
+    : '';
    html+='<div class="product-tile'+(out?' tile-out':'')+'" role="button" tabindex="'+(out?'-1':'0')+'" aria-label="'+escapeHtml(p.nombre)+(out?' agotado':' agregar al carrito')+'" data-qadd="'+escapeHtml(p.id)+'" '+(out?'aria-disabled="true"':'')+'>'
     +image
     +'<div class="tile-info">'
