@@ -537,7 +537,9 @@
 
 
 .image-upload-box{border:1px dashed #9aa8b8;border-radius:12px;padding:12px;margin-top:6px}.image-preview{width:150px;height:130px;border-radius:10px;background:#f2f5f8;display:grid;place-items:center;overflow:hidden;color:#667085}.image-preview img{width:100%;height:100%;object-fit:contain}.image-preview .muted{font-size:12px;text-align:center;padding:8px}
-</style></head><body>
+.historial-ticket-cancelado{background:#fff3bf !important}
+.historial-ticket-cancelado td{background:#fff3bf !important}
+.ticket-cancelado-aviso{background:#fff3bf;border:1px solid #e4bd45;border-radius:8px;padding:10px;margin:10px 0;color:#654d00}\n</style></head><body>
 <div id="login" class="overlay"><div class="modal"><h2 id="loginTitle">Expendio Bimbo · Acceso</h2><div id="setupBox" class="hidden"></div><div id="loginBox"><label>Usuario</label><input id="loginUser" type="email" placeholder="Correo electrónico" autocomplete="username"><label>Contraseña</label><input id="loginPass" type="password" autocomplete="current-password"><button class="btn" id="loginBtn" style="width:100%;margin-top:12px">Entrar</button></div><p class="muted" id="loginMsg">Acceso seguro mediante Supabase.</p></div></div>
 <header><h1>🛒 EXPENDIO BIMBO</h1><div style="font-size:12px;color:#e3ebff">Punto de venta · Inventario, promociones y caja</div><div class="row" style="margin-top:8px"><span id="sesion" style="font-size:12px"></span><button class="btn secondary" id="logout" style="flex:0 0 auto;padding:6px 10px">Salir</button></div><nav id="nav"><button class="active" data-tab="venta">Ventas</button><button data-tab="productos" data-admin>Productos</button><button data-tab="promos" data-admin>Promociones</button><button data-tab="caja" data-admin>Cortes</button><button data-tab="usuarios" data-admin>Usuarios</button><button data-tab="ticket" data-admin>Diseño de ticket</button><button data-tab="datos" data-admin>Respaldos</button></nav></header>
 <main>
@@ -551,7 +553,7 @@
 <section id="promos" class="tab"><div class="card"><h2>Crear promoción</h2><p class="muted">Ejemplo: escribe “2 x $50”, indica el precio total de la promoción y selecciona todos los productos que pueden participar. En ventas, el vendedor elegirá los dos productos que lleva el cliente.</p><label>Nombre de promoción</label><input id="promoNombre" placeholder="2 x $50"><div class="grid"><div><label>Precio total de la promoción ($)</label><input id="promoPrecio" type="number" min="0" step=".01"></div><div><label>Estado</label><select id="promoActiva"><option value="true">Activa</option><option value="false">Inactiva</option></select></div></div><div class="grid"><div><label>Primer producto</label><select id="promoProductoA"><option value="">Selecciona el primer producto</option></select></div><div><label>Segundo producto</label><select id="promoProductoB"><option value="">Selecciona el segundo producto</option></select></div></div><button class="btn" id="guardarPromo" style="margin-top:10px">Agregar promoción</button><div id="promoEstado" class="muted" aria-live="polite" style="margin-top:8px"></div></div><div class="card"><h2>Promociones registradas</h2><div id="listaPromos"></div></div></section>
 <section id="caja" class="tab"><div class="grid"><div class="stat">Ventas de hoy<b id="numHoy">0</b></div><div class="stat">Total vendido<b id="totalHoy">$0.00</b></div><div class="stat">Efectivo<b id="cashHoy">$0.00</b></div><div class="stat">Tarjeta<b id="cardHoy">$0.00</b></div></div><div class="card"><h2>Cortes por día y usuario</h2><div class="grid"><div><label>Filtrar por día</label><input id="corteDiaFiltro" type="date"></div><div><label>Filtrar por usuario</label><select id="corteUsuarioFiltro"><option value="">Todos los usuarios</option></select></div></div><div id="resumenCortes"></div><div id="detalleVentasCorte" style="margin-top:12px"></div></div><div class="card"><h2>Historial general de ventas</h2><div id="historial"></div></div><div class="card"><h2>Historial de turnos y cortes</h2><div id="historialTurnos"></div></div></section>
 <section id="usuarios" class="tab"><div class="card"><h2>Usuarios y contraseñas</h2><p class="muted">El administrador puede cambiar las contraseñas y nombres visibles. Los vendedores solo tienen acceso a Ventas y a abrir/cerrar su propio turno.</p><div id="listaUsuarios"></div><div class="notice">Por seguridad, utiliza contraseñas distintas. Esta versión guarda las credenciales en el almacenamiento local del navegador; no equivale a un sistema de autenticación de servidor.</div></div></section>
-<section id="ticket" class="tab"><div class="card"><h2>Configurar comprobante</h2><p class="muted">Personaliza los datos que aparecerán en el ticket. La vista previa se actualiza con estos ajustes.</p><label>Nombre del negocio</label><input id="ticketNombre" value="EXPENDIO BIMBO"><label>Dirección o ubicación</label><input id="ticketDireccion" placeholder="Dirección del expendio"><label>Teléfono</label><input id="ticketTelefono" placeholder="Teléfono (opcional)"><label>Mensaje al final</label><textarea id="ticketMensaje" rows="2">¡Gracias por su compra!</textarea><label><input id="ticketVendedor" type="checkbox" checked style="width:auto;min-height:0"> Mostrar nombre del vendedor</label><button class="btn" id="guardarTicket">Guardar diseño del ticket</button><button class="btn secondary" id="vistaTicketConfig" style="margin-left:6px">Previsualizar ticket</button></div><div class="card"><h2>Consultar tickets registrados</h2><label>Selecciona una venta</label><select id="ticketSeleccionado"><option value="">Selecciona un ticket</option></select><div id="ticketPreviewSeleccionado" style="margin-top:12px"><div class="empty">Selecciona una venta para visualizar su comprobante.</div></div></div></section>
+<section id="ticket" class="tab"><div class="card"><h2>Configurar comprobante</h2><p class="muted">Personaliza los datos que aparecerán en el ticket. La vista previa se actualiza con estos ajustes.</p><label>Nombre del negocio</label><input id="ticketNombre" value="EXPENDIO BIMBO"><label>Dirección o ubicación</label><input id="ticketDireccion" placeholder="Dirección del expendio"><label>Teléfono</label><input id="ticketTelefono" placeholder="Teléfono (opcional)"><label>Mensaje al final</label><textarea id="ticketMensaje" rows="2">¡Gracias por su compra!</textarea><label><input id="ticketVendedor" type="checkbox" checked style="width:auto;min-height:0"> Mostrar nombre del vendedor</label><button class="btn" id="guardarTicket">Guardar diseño del ticket</button><button class="btn secondary" id="vistaTicketConfig" style="margin-left:6px">Previsualizar ticket</button></div><div class="card"><h2>Consultar tickets por día</h2><p class="muted">Elige una fecha para consultar los tickets generados ese día y selecciona uno para ver su comprobante.</p><label>Fecha de consulta</label><input id="ticketDiaFiltro" type="date"><label>Tickets de ese día</label><select id="ticketSeleccionado"><option value="">Selecciona un ticket</option></select><div id="ticketPreviewSeleccionado" style="margin-top:12px"><div class="empty">Selecciona un ticket para visualizar su comprobante.</div></div></div></section>
 <section id="datos" class="tab"><div class="card"><h2>Importar productos CSV</h2><p class="muted">Encabezados: nombre,codigo,categoria,precio,costo,existencias,minimo. Los campos adicionales pueden capturarse desde el formulario.</p><input type="file" id="csv" accept=".csv,text/csv"><button class="btn" id="importar" style="margin-top:9px">Importar CSV</button></div><div class="card"><h2>Respaldar y recuperar</h2><p class="muted">Descarga un respaldo frecuente. Los datos se guardan en el navegador de este dispositivo.</p><div class="row"><button class="btn" id="respaldo">Descargar respaldo</button><button class="btn secondary" id="exportar">Exportar inventario CSV</button></div><label>Seleccionar respaldo JSON</label><input type="file" id="json" accept=".json,application/json"><button class="btn danger" id="restaurar" style="margin-top:9px">Restaurar respaldo</button></div></section>
 
 </main><footer>Expendio Bimbo · Versión 16 · Sincronización Supabase · No procesa pagos bancarios</footer><div id="modalHost"></div>
@@ -712,8 +714,50 @@ el('listaPromos').onclick=function(e){var id=e.target.dataset.togglepromo;if(id)
 function drawPromosQuick(){var h='';db.promos.filter(function(p){return p.activa}).forEach(function(p){h+='<div class="item"><div class="desc"><b>'+safe(p.nombre)+'</b><small>Elige 2 productos válidos · '+money(p.precio)+'</small></div><button class="btn" data-promo="'+p.id+'">Elegir productos</button></div>'});el('atajosPromos').innerHTML=h||'<div class="empty">No hay promociones activas.</div>'}
 el('atajosPromos').onclick=function(e){var pr=db.promos.find(function(p){return p.id===e.target.dataset.promo});if(!pr)return;openPromoPicker(pr)};
 function openPromoPicker(pr){var ids=promoProducts(pr),valid=ids.map(findProd).filter(Boolean);if(!valid.length){alert('Esta promoción no tiene productos disponibles.');return}var opts=valid.map(function(p){return '<option value="'+safe(p.id)+'">'+safe(p.nombre)+' · Stock '+p.stock+'</option>'}).join('');el('modalHost').innerHTML='<div class="overlay"><div class="modal"><h2>'+safe(pr.nombre)+'</h2><p class="muted">Selecciona los dos productos que lleva el cliente. Ambos deben pertenecer a esta promoción.</p><label>Producto 1</label><select id="promoPick1">'+opts+'</select><label>Producto 2</label><select id="promoPick2">'+opts+'</select><p><b>Precio de promoción: '+money(pr.precio)+'</b></p><div class="row"><button class="btn" id="confirmPromoPick">Agregar al carrito</button><button class="btn secondary" id="cancelPromoPick">Cancelar</button></div></div></div>';el('cancelPromoPick').onclick=function(){el('modalHost').innerHTML=''};el('confirmPromoPick').onclick=function(){if(!turno){alert('Primero abre tu caja.');return}var a=findProd(el('promoPick1').value),b=findProd(el('promoPick2').value),need={};need[a.id]=(need[a.id]||0)+1;need[b.id]=(need[b.id]||0)+1;for(var id in need){var already=carrito.filter(function(x){return x.id===id}).reduce(function(z,x){return z+x.cantidad},0);if(findProd(id).stock<already+need[id]){alert('Existencias insuficientes de '+findProd(id).nombre);return}}var group=uid('bundle'),unit=Number(pr.precio)/2;[a,b].forEach(function(p){var line=carrito.find(function(x){return x.id===p.id&&x.promoId===group});if(line)line.cantidad++;else carrito.push({id:p.id,nombre:p.nombre,precio:unit,cantidad:1,promoId:group,promoRefId:pr.id,promoNombre:pr.nombre})});el('modalHost').innerHTML='';drawCart()}}
-function drawReturns(){var sel=el('ventaDevolucion');if(!sel)return;var old=sel.value;sel.innerHTML='<option value="">Selecciona una venta reciente</option>'+db.ventas.slice().reverse().slice(0,100).map(function(v){return '<option value="'+safe(v.id)+'">'+safe(v.id)+' · '+fmtDate(v.fecha)+' · '+safe(v.vendedor)+' · '+money(v.total)+'</option>'}).join('');if(old)sel.value=old;renderReturnDetail()}
-function renderReturnDetail(){var v=db.ventas.find(function(x){return x.id===el('ventaDevolucion').value});if(!v){el('detalleDevolucion').innerHTML='';return}var h='<p class="muted">Selecciona el artículo y la cantidad que se devolverá.</p>';v.articulos.forEach(function(a,i){var already=(db.devoluciones||[]).filter(function(d){return d.ventaId===v.id&&d.articuloIndex===i}).reduce(function(n,d){return n+d.cantidad},0),left=a.cantidad-already;if(left>0)h+='<div class="item"><div class="desc"><b>'+safe(a.nombre)+'</b><small>Compró '+a.cantidad+' · Pendientes '+left+' · '+money(a.precio)+' c/u</small></div><input type="number" min="1" max="'+left+'" value="1" id="retqty_'+i+'" style="max-width:75px"><button class="btn danger" data-return="'+i+'">Devolver</button></div>'});h+='<label>Forma de reembolso</label><select id="reembolso"><option>Efectivo</option><option>Tarjeta</option><option>Sin reembolso / cambio</option></select>';if(usuario&&usuario.rol==='admin'&&v.estado!=='cancelada')h+='<button class="btn danger" id="cancelarVentaCompleta" style="margin-top:12px">Cancelar venta completa</button>';if(v.estado==='cancelada')h+='<p class="notice">Esta venta está cancelada.</p>'; el('detalleDevolucion').innerHTML=h}
+function drawReturns(){
+ var sel=el('ventaDevolucion');if(!sel)return;
+ var old=sel.value,now=posLocalDay(new Date());
+ var valid=db.ventas.filter(function(v){
+  if(v.estado==='cancelada'||posLocalDay(v.fecha)!==now||!Array.isArray(v.articulos))return false;
+  return v.articulos.some(function(a,i){
+   var returned=posSaleReturns(v).filter(function(d){return Number(d.articuloIndex)===i;}).reduce(function(n,d){return n+Number(d.cantidad||0);},0);
+   return Number(a.cantidad||0)>returned;
+  });
+ }).sort(function(a,b){return new Date(b.fecha)-new Date(a.fecha)});
+ sel.innerHTML='<option value="">Selecciona un ticket válido para devolución</option>'+valid.map(function(v){
+  return '<option value="'+safe(v.id)+'">'+safe(v.id)+' · '+fmtDate(v.fecha)+' · '+safe(v.vendedor)+' · '+money(v.total)+'</option>';
+ }).join('');
+ if(old&&valid.some(function(v){return String(v.id)===String(old)}))sel.value=old;
+ else sel.value='';
+ renderReturnDetail();
+ if(!valid.length)el('detalleDevolucion').innerHTML='<p class="notice">No hay tickets disponibles para devolución. Solo aparecen tickets de hoy, no cancelados y con productos pendientes de devolver.</p>';
+}
+
+function renderReturnDetail(){
+ var v=db.ventas.find(function(x){return String(x.id)===String(el('ventaDevolucion').value)});
+ if(!v){el('detalleDevolucion').innerHTML='';return;}
+ var isToday=posLocalDay(v.fecha)===posLocalDay(new Date());
+ if(v.estado==='cancelada'){
+  el('detalleDevolucion').innerHTML='<p class="notice">Este ticket está cancelado. No se pueden registrar devoluciones adicionales.</p>';
+  return;
+ }
+ if(!isToday){
+  el('detalleDevolucion').innerHTML='<p class="notice">Este ticket se conserva en el historial, pero las devoluciones solo se permiten el mismo día de la compra. Fecha del ticket: '+safe(fmtDate(v.fecha))+'.</p>';
+  return;
+ }
+ var h='<p class="muted">Ticket del día de hoy. Selecciona el artículo y la cantidad que se devolverá.</p>';
+ v.articulos.forEach(function(a,i){
+  var already=posSaleReturns(v).filter(function(d){return Number(d.articuloIndex)===i;}).reduce(function(n,d){return n+Number(d.cantidad||0);},0);
+  var left=Number(a.cantidad||0)-already;
+  if(left>0)h+='<div class="item"><div class="desc"><b>'+safe(a.nombre)+'</b><small>Compró '+a.cantidad+' · Pendientes '+left+' · '+money(a.precio)+' c/u</small></div><input type="number" min="1" max="'+left+'" value="1" id="retqty_'+i+'" style="max-width:75px"><button class="btn danger" data-return="'+i+'">Devolver</button></div>';
+ });
+ if(!v.articulos.some(function(a,i){var already=posSaleReturns(v).filter(function(d){return Number(d.articuloIndex)===i;}).reduce(function(n,d){return n+Number(d.cantidad||0);},0);return Number(a.cantidad||0)>already;})){
+  h+='<p class="muted">Este ticket ya no tiene artículos pendientes de devolución.</p>';
+ }else{
+  h+='<label>Forma de reembolso</label><select id="reembolso"><option>Efectivo</option><option>Tarjeta</option><option>Sin reembolso / cambio</option></select>';
+ }
+ el('detalleDevolucion').innerHTML=h;
+}
 el('ventaDevolucion').onchange=renderReturnDetail;el('detalleDevolucion').onclick=function(e){var i=e.target.dataset.return;if(i===undefined)return;var v=db.ventas.find(function(x){return x.id===el('ventaDevolucion').value}),a=v.articulos[Number(i)],q=Number(el('retqty_'+i).value),already=(db.devoluciones||[]).filter(function(d){return d.ventaId===v.id&&d.articuloIndex===Number(i)}).reduce(function(n,d){return n+d.cantidad},0);if(!q||q<1||q>a.cantidad-already){alert('Cantidad de devolución no válida.');return}var total=q*Number(a.precio),method=el('reembolso').value;if(!confirm('¿Registrar devolución de '+q+' × '+a.nombre+' por '+money(total)+'?'))return;var p=findProd(a.id);if(p)p.stock+=q;db.devoluciones.push({id:uid('dev'),ventaId:v.id,articuloIndex:Number(i),productoId:a.id,nombre:a.nombre,cantidad:q,precio:a.precio,total:total,reembolso:method,fecha:new Date().toISOString(),usuarioId:usuario.id,vendedor:usuario.nombre,turnoId:turno?turno.id:null});save();drawProducts();drawQuick();drawReturns();drawShift();alert('Devolución registrada. El inventario fue actualizado.')};
 function loadTicketSettings(){var t=db.ticket||{};el('ticketNombre').value=t.nombre||'EXPENDIO BIMBO';el('ticketDireccion').value=t.direccion||'';el('ticketTelefono').value=t.telefono||'';el('ticketMensaje').value=t.mensaje||'¡Gracias por su compra!';el('ticketVendedor').checked=t.vendedor!==false}
 el('listaPromos').onclick=function(e){var id=e.target.dataset.togglepromo;if(id){var promo=db.promos.filter(function(x){return x.id===id})[0];if(!promo)return;cloud.from('promociones').update({activa:!promo.activa}).eq('id',id).then(function(r){if(r.error)throw r.error;promo.activa=!promo.activa;drawPromos();drawPromosQuick();}).catch(cloudError);return;}id=e.target.dataset.delpromo;if(id&&confirm('¿Eliminar esta promoción?')){cloud.from('promociones').delete().eq('id',id).then(function(r){if(r.error)throw r.error;db.promos=db.promos.filter(function(x){return x.id!==id});drawPromos();drawPromosQuick();}).catch(cloudError);}};
@@ -729,7 +773,7 @@ var SB_KEY='sb_publishable_HA88-Tai3XFi970X6gItQg_2NYOW-6q';
 var cloud=null, cloudReady=false, cloudBusy=false;
 function cloudError(err){var m=err&&err.message?err.message:String(err||'Error desconocido');if(/jwt expired|expired jwt|token is expired/i.test(m)&&cloud&&cloud.auth){cloud.auth.refreshSession().then(function(r){if(r&&r.error)throw r.error;return loadCloudData();}).then(function(){alert('La sesión de Supabase se renovó. Vuelve a intentar la operación.');}).catch(function(e){alert('La sesión expiró y no pudo renovarse. Cierra sesión e inicia de nuevo. '+(e.message||''));});return;}alert('No se pudo completar la operación en Supabase: '+m);}
 function dbProduct(r){return {id:String(r.app_id||r.id),_dbId:r.id,app_id:r.app_id||String(r.id),nombre:r.nombre||'',codigo:r.codigo_barras||'',categoria:r.categoria||'',precio:Number(r.precio_venta)||0,precioMayoreo:Number(r.precio_mayoreo)||0,minMayoreo:Number(r.min_mayoreo)||1,costo:Number(r.costo)||0,stock:Number(r.existencia)||0,minimo:Number(r.minimo)||0,gramos:Number(r.gramos)||0,sabor:r.sabor||'',presentacion:r.presentacion||'',descripcion:r.descripcion||'',imagen:r.imagen||''};}
-function dbSale(r,details){var arts=(details||[]).map(function(d){var prod=db.productos.find(function(p){return String(p._dbId)===String(d.producto_id)});return {id:prod?prod.id:null,nombre:d.nombre_producto||'Producto',cantidad:Number(d.cantidad)||0,precio:Number(d.precio_unitario)||0,promoNombre:d.promo_nombre||''};});var quick=!details||!details.length;if(quick&&String(r.metodo_pago||'').indexOf('Venta rápida')>=0)arts=[{id:null,nombre:'Venta rápida (sin detalle de productos)',cantidad:1,precio:Number(r.total)||0}];return {id:r.app_id||String(r.id),_dbId:r.id,fecha:r.fecha,usuarioId:r.usuario_id,vendedor:r.vendedor||'Vendedor',turnoId:r.turno_id,total:Number(r.total)||0,efectivo:Number(r.efectivo)||0,tarjeta:Number(r.tarjeta)||0,metodo:r.metodo_pago||'Efectivo',estado:r.estado||'registrada',cambio:Number(r.cambio)||0,articulos:arts,ventaRapida:quick};}
+function dbSale(r,details){var arts=(details||[]).map(function(d){var prod=db.productos.find(function(p){return String(p._dbId)===String(d.producto_id)});return {id:prod?prod.id:null,nombre:d.nombre_producto||'Producto',cantidad:Number(d.cantidad)||0,precio:Number(d.precio_unitario)||0,promoNombre:d.promo_nombre||''};});var quick=!details||!details.length;if(quick&&String(r.metodo_pago||'').indexOf('Venta rápida')>=0)arts=[{id:null,nombre:'Venta rápida (sin detalle de productos)',cantidad:1,precio:Number(r.total)||0}];return {id:r.app_id||String(r.id),_dbId:r.id,fecha:r.fecha,usuarioId:r.usuario_id,vendedor:r.vendedor||'Vendedor',turnoId:r.turno_id,total:Number(r.total)||0,efectivo:Number(r.efectivo)||0,tarjeta:Number(r.tarjeta)||0,metodo:r.metodo_pago||'Efectivo',estado:r.estado||'registrada',cancelado_por:r.cancelado_por||r.cancelada_por||'',cancelado_en:r.cancelado_en||r.cancelada_en||'',cambio:Number(r.cambio)||0,articulos:arts,ventaRapida:quick};}
 function loadCloudData(){return Promise.all([
  cloud.from('productos').select('*').eq('activo',true).order('nombre'),
  cloud.from('ventas').select('*').order('fecha',{ascending:false}).limit(500),
@@ -1062,7 +1106,134 @@ loadCloudData=function(){return originalLoadCloudData().then(function(){fillProm
 // Primera carga de componentes estáticos.
 fillPromoSelects();drawTicketSelector();drawTicketsHistory();
 
-el('detalleDevolucion').onclick=function(e){var cancel=e.target.closest('#cancelarVentaCompleta');if(cancel){var sale=db.ventas.find(function(x){return String(x.id)===String(el('ventaDevolucion').value)});if(!sale||usuario.rol!=='admin')return;if(!confirm('¿Cancelar completamente la venta '+sale.id+' por '+money(sale.total)+'? Se restaurará inventario y se revertirá el cobro.'))return;cloud.rpc('cancelar_venta_pos',{p_venta_id:sale._dbId}).then(function(r){if(r.error)throw r.error;return loadCloudData();}).then(function(){alert('Venta cancelada. Inventario y caja actualizados.');}).catch(cloudError);return;}var b=e.target.closest('[data-return]');if(!b)return;var i=Number(b.dataset.return),v=db.ventas.find(function(x){return String(x.id)===String(el('ventaDevolucion').value)}),a=v&&v.articulos[i],q=Number(el('retqty_'+i).value),method=el('reembolso').value;if(!v||!a||!Number.isInteger(q)||q<1){alert('Cantidad de devolución no válida.');return;}var total=q*Number(a.precio);if(!confirm('¿Registrar devolución de '+q+' × '+a.nombre+' por '+money(total)+'?'))return;cloud.rpc('registrar_devolucion_pos',{p_venta_id:v._dbId,p_articulo_index:i,p_cantidad:q,p_reembolso:method,p_turno_id:turno?turno.id:null}).then(function(r){if(r.error)throw r.error;return loadCloudData();}).then(function(){alert('Devolución registrada. Inventario y corte actualizados.');}).catch(cloudError);};loadCloudData;el('nav').classList.remove('hidden');initCloud();
+
+// Ajustes de devoluciones y auditoría de cancelaciones.
+var POS_CANCEL_AUDIT_KEY='expendio_pos_cancelaciones_auditoria_v1';
+function posReadCancelAudit(){try{return JSON.parse(localStorage.getItem(POS_CANCEL_AUDIT_KEY)||'{}')}catch(e){return {}}}
+var posCancelAudit=posReadCancelAudit();
+function posSaveCancelAudit(){try{localStorage.setItem(POS_CANCEL_AUDIT_KEY,JSON.stringify(posCancelAudit))}catch(e){}}
+function posCancelInfo(v){
+ var a=posCancelAudit[String(v.id)]||{};
+ return {nombre:a.nombre||v.cancelado_por||v.cancelada_por||v.canceladoPor||'',fecha:a.fecha||v.cancelado_en||v.cancelada_en||v.canceladoEn||''};
+}
+function posSaleReturns(v){
+ return (db.devoluciones||[]).filter(function(d){return String(d.ventaId)===String(v.id)||String(d.ventaId)===String(v._dbId)});
+}
+function posReturnTotal(v){return posSaleReturns(v).reduce(function(n,d){return n+Number(d.total||Number(d.cantidad||0)*Number(d.precio||0));},0);}
+function posSaleNet(v){if(v.estado==='cancelada')return 0;return Math.max(0,Number(v.total||0)-posReturnTotal(v));}
+function posReturnCash(turnoId){return (db.devoluciones||[]).filter(function(d){return String(d.turnoId)===String(turnoId)&&String(d.reembolso||'').toLowerCase()==='efectivo';}).reduce(function(n,d){return n+Number(d.total||Number(d.cantidad||0)*Number(d.precio||0));},0);}
+function posReturnCard(turnoId){return (db.devoluciones||[]).filter(function(d){return String(d.turnoId)===String(turnoId)&&String(d.reembolso||'').toLowerCase()==='tarjeta';}).reduce(function(n,d){return n+Number(d.total||Number(d.cantidad||0)*Number(d.precio||0));},0);}
+var posOriginalShiftTotals=shiftTotals;
+shiftTotals=function(){
+ var z=posOriginalShiftTotals();
+ if(turno){z.cash-=posReturnCash(turno.id);z.card-=posReturnCard(turno.id);z.total=z.cash+z.card;}
+ return z;
+};
+var posOriginalDrawCash=drawCash;
+drawCash=function(){
+ posOriginalDrawCash();
+ // Las devoluciones se descuentan del día/turno en que se procesaron.
+ (db.devoluciones||[]).forEach(function(d){
+  var tn=db.turnos.find(function(x){return String(x.id)===String(d.turnoId)});
+  var day=posLocalDay(d.fecha),who=tn?(tn.usuario||'Sin usuario'):'Sin usuario';
+  var g=posCutGroups.find(function(x){return x.dia===day&&x.usuario===who;});
+  if(!g)return;
+  var amount=Number(d.total||Number(d.cantidad||0)*Number(d.precio||0));
+  g.total=Math.max(0,g.total-amount);
+  if(String(d.reembolso||'').toLowerCase()==='efectivo')g.efectivo=Math.max(0,g.efectivo-amount);
+  if(String(d.reembolso||'').toLowerCase()==='tarjeta')g.tarjeta=Math.max(0,g.tarjeta-amount);
+ });
+ el('resumenCortes').innerHTML=posCutGroups.map(function(g,i){var expected=g.cortes.reduce(function(n,x){return n+Number(x.esperado||0)},0),counted=g.cortes.reduce(function(n,x){return n+Number(x.contado||0)},0),diff=g.cortes.reduce(function(n,x){return n+Number(x.diferencia||0)},0);return '<div class="item"><div class="desc"><b>'+safe(g.dia)+' · '+safe(g.usuario)+'</b><small>'+g.cortes.length+' cortes · '+g.ventas.length+' ventas · Total neto '+money(g.total)+' · Efectivo '+money(g.efectivo)+' · Tarjeta '+money(g.tarjeta)+' · Efectivo esperado '+money(expected)+' · Contado '+money(counted)+' · Diferencia '+money(diff)+'</small></div><button class="btn secondary" data-cut-view="'+i+'">Ver detalle</button></div>'}).join('')||'<div class="empty">No hay cortes ni ventas para los filtros seleccionados.</div>';
+ var todayKey=posLocalDay(new Date()),retCash=0,retCard=0,retTotal=0;
+ (db.devoluciones||[]).forEach(function(d){
+  if(posLocalDay(d.fecha)!==todayKey)return;
+  var amount=Number(d.total||Number(d.cantidad||0)*Number(d.precio||0));
+  retTotal+=amount;
+  if(String(d.reembolso||'').toLowerCase()==='efectivo')retCash+=amount;
+  if(String(d.reembolso||'').toLowerCase()==='tarjeta')retCard+=amount;
+ });
+ el('totalHoy').textContent=money(Math.max(0,(Number(el('totalHoy').textContent.replace(/[^0-9.-]/g,''))||0)-retTotal));
+ el('cashHoy').textContent=money(Math.max(0,(Number(el('cashHoy').textContent.replace(/[^0-9.-]/g,''))||0)-retCash));
+ el('cardHoy').textContent=money(Math.max(0,(Number(el('cardHoy').textContent.replace(/[^0-9.-]/g,''))||0)-retCard));
+
+ var rows=db.ventas.slice().sort(function(a,b){return new Date(b.fecha)-new Date(a.fecha)}).map(function(v){
+  var cancelled=v.estado==='cancelada',info=posCancelInfo(v),returned=posReturnTotal(v),net=posSaleNet(v);
+  var status=cancelled?'CANCELADO':(returned>0?'DEVOLUCIÓN':'VIGENTE');
+  var detail=cancelled
+   ? 'Canceló: '+(info.nombre||'No registrado')+' · '+(info.fecha?fmtDate(info.fecha):'Fecha no disponible')
+   : (returned>0?'Devuelto: '+money(returned)+' · Neto: '+money(net):'');
+  return '<tr class="'+(cancelled?'historial-ticket-cancelado':'')+'"><td>'+safe(fmtDate(v.fecha))+'</td><td>'+safe(v.id)+'</td><td>'+safe(v.vendedor)+'</td><td>'+money(cancelled?0:net)+'</td><td>'+safe(v.metodo)+'</td><td><b>'+status+'</b>'+(detail?'<br><small>'+safe(detail)+'</small>':'')+'</td></tr>';
+ }).join('');
+ el('historial').innerHTML=rows?'<table><tr><th>Fecha</th><th>Folio</th><th>Vendedor</th><th>Total neto</th><th>Pago</th><th>Estado / detalle</th></tr>'+rows+'</table>':'<div class="empty">Sin ventas.</div>';
+};
+
+// Los tickets cancelados permanecen consultables y se identifican en los selectores.
+drawTicketSelector=function(){
+ var sel=el('ticketSeleccionado'),dateInput=el('ticketDiaFiltro');if(!sel)return;
+ if(dateInput&&!dateInput.value)dateInput.value=posLocalDay(new Date());
+ var day=dateInput?dateInput.value:'',old=sel.value;
+ var dayTickets=db.ventas.filter(function(v){return !day||posLocalDay(v.fecha)===day;}).sort(function(a,b){return new Date(b.fecha)-new Date(a.fecha)});
+ sel.innerHTML='<option value="">'+(dayTickets.length?'Selecciona un ticket':'No hay tickets para este día')+'</option>'+dayTickets.map(function(v){
+  return '<option value="'+safe(v.id)+'">'+(v.estado==='cancelada'?'[CANCELADO] ':'')+safe(fmtDate(v.fecha))+' · '+safe(v.vendedor)+' · '+money(v.estado==='cancelada'?0:posSaleNet(v))+' · '+safe(v.id)+'</option>';
+ }).join('');
+ if(old&&dayTickets.some(function(v){return String(v.id)===String(old)}))sel.value=old;
+ else {sel.value='';el('ticketPreviewSeleccionado').innerHTML='<div class="empty">Selecciona un ticket para visualizar su comprobante.</div>';}
+};
+if(el('ticketDiaFiltro'))el('ticketDiaFiltro').onchange=function(){drawTicketSelector();};
+
+drawTicketsHistory=function(){
+ var sel=el('historialTicketsSeleccionado');if(!sel)return;var old=sel.value;
+ sel.innerHTML='<option value="">Selecciona un ticket</option>'+db.ventas.slice().reverse().map(function(v){
+  return '<option value="'+safe(v.id)+'">'+(v.estado==='cancelada'?'[CANCELADO] ':'')+safe(fmtDate(v.fecha))+' · '+safe(v.vendedor)+' · '+money(v.estado==='cancelada'?0:posSaleNet(v))+' · '+safe(v.id)+'</option>';
+ }).join('');
+ if(old)sel.value=old;
+};
+var posOriginalTicketHTML=ticketHTML;
+ticketHTML=function(v,actions){
+ var out=posOriginalTicketHTML(v,actions),cancelled=v.estado==='cancelada',returned=posSaleReturns(v),sum=posReturnTotal(v);
+ if(cancelled){
+  var info=posCancelInfo(v);
+  out=out.replace('<div class="line"></div>','<div class="ticket-cancelado-aviso"><b>TICKET CANCELADO</b><br>Canceló: '+safe(info.nombre||'No registrado')+'<br>Fecha y hora: '+safe(info.fecha?fmtDate(info.fecha):'No disponible')+'</div><div class="line"></div>');
+  out=out.replace('TOTAL '+money(v.total),'TOTAL $0.00');
+ }else if(sum>0){
+  out=out.replace('<h2>TOTAL '+money(v.total)+'</h2>','<div class="center">Devoluciones: -'+money(sum)+'</div><h2>TOTAL NETO '+money(posSaleNet(v))+'</h2>');
+ }
+ return out;
+};
+el('ticketSeleccionado').onchange=function(){var v=db.ventas.find(function(x){return String(x.id)===String(el('ticketSeleccionado').value)});el('ticketPreviewSeleccionado').innerHTML=v?ticketHTML(v,''):'<div class="empty">Selecciona una venta para visualizar su comprobante.</div>'};
+el('historialTicketsSeleccionado').onchange=function(){var v=db.ventas.find(function(x){return String(x.id)===String(el('historialTicketsSeleccionado').value)});el('historialTicketPreview').innerHTML=v?ticketHTML(v,''):'<div class="empty">Selecciona un ticket para visualizarlo.</div>'};
+
+// Control único: la cancelación registra usuario y hora; la devolución afecta los importes netos.
+el('detalleDevolucion').onclick=function(e){
+ var cancel=e.target.closest('#cancelarVentaCompleta');
+ if(cancel){
+  var sale=db.ventas.find(function(x){return String(x.id)===String(el('ventaDevolucion').value)});
+  if(!sale||usuario.rol!=='admin'||sale.estado==='cancelada')return;
+  if(!confirm('¿Cancelar completamente la venta '+sale.id+' por '+money(sale.total)+'? Se restaurará inventario y se revertirá el cobro.'))return;
+  var audit={nombre:usuario.nombre,fecha:new Date().toISOString()};
+  cloud.rpc('cancelar_venta_pos',{p_venta_id:sale._dbId}).then(function(r){
+   if(r.error)throw r.error;
+   posCancelAudit[String(sale.id)]=audit;posSaveCancelAudit();
+   // Si el esquema de Supabase ya tiene estas columnas, sincroniza también la auditoría.
+   return cloud.from('ventas').update({cancelado_por:audit.nombre,cancelado_en:audit.fecha}).eq('id',sale._dbId).then(function(){return loadCloudData();},function(){return loadCloudData();});
+  }).then(function(){drawCash();drawTicketSelector();drawTicketsHistory();alert('Venta cancelada. Inventario y caja actualizados.');}).catch(cloudError);
+  return;
+ }
+ var b=e.target.closest('[data-return]');if(!b)return;
+ var i=Number(b.dataset.return),v=db.ventas.find(function(x){return String(x.id)===String(el('ventaDevolucion').value)}),a=v&&v.articulos[i],q=Number(el('retqty_'+i).value),method=el('reembolso').value;
+ if(!v||posLocalDay(v.fecha)!==posLocalDay(new Date())){renderReturnDetail();alert('No se puede devolver este ticket. Las devoluciones solo se permiten el mismo día de la compra.');return;}
+ if(!v||!a||v.estado==='cancelada'||!Number.isInteger(q)||q<1){alert('Cantidad de devolución no válida.');return;}
+ var already=posSaleReturns(v).filter(function(d){return Number(d.articuloIndex)===i;}).reduce(function(n,d){return n+Number(d.cantidad||0);},0);
+ if(q>a.cantidad-already){alert('La cantidad supera las unidades pendientes de devolución.');return;}
+ var total=q*Number(a.precio);
+ if(!confirm('¿Registrar devolución de '+q+' × '+a.nombre+' por '+money(total)+'?'))return;
+ cloud.rpc('registrar_devolucion_pos',{p_venta_id:v._dbId,p_articulo_index:i,p_cantidad:q,p_reembolso:method,p_turno_id:turno?turno.id:null}).then(function(r){
+  if(r.error)throw r.error;
+  return loadCloudData();
+ }).then(function(){drawCash();drawShift();drawTicketSelector();drawTicketsHistory();alert('Devolución registrada. El inventario y los totales netos fueron actualizados.');}).catch(cloudError);
+};
+
+/* Controlador actualizado definido arriba. */;loadCloudData;el('nav').classList.remove('hidden');initCloud();
 
 })();
 </script></body></html>
