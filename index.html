@@ -923,11 +923,15 @@ drawQuick=function(){
    var image=p.imagen
     ? '<img class="tile-image" src="'+safe(p.imagen)+'" alt="'+safe(p.nombre)+'" onerror="this.remove()">'
     : '';
+   var flavor=String(p.sabor||'').trim();
+   var grams=Number(p.gramos)>0?Number(p.gramos)+' g':'';
    html+='<div class="product-tile'+(out?' tile-out':'')+'" role="button" tabindex="'+(out?'-1':'0')+'" aria-label="'+escapeHtml(p.nombre)+(out?' agotado':' agregar al carrito')+'" data-qadd="'+escapeHtml(p.id)+'" '+(out?'aria-disabled="true"':'')+'>'
     +image
     +'<div class="tile-info">'
     +'<span class="tile-name">'+escapeHtml(p.nombre)+'</span>'
     +'<span class="tile-category">'+escapeHtml(category)+'</span>'
+    +(flavor?'<span class="tile-category">Sabor: '+escapeHtml(flavor)+'</span>':'')
+    +(grams?'<span class="tile-category">Gramos: '+escapeHtml(grams)+'</span>':'')
     +'<span class="tile-price">Precio: '+money(p.precio)+'</span>'
     +'<span class="tile-stock">Inventario: '+(Number.isFinite(stock)?stock:0)+'</span>'
     +'</div></div>';
