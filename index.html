@@ -623,7 +623,8 @@ function computeCartPricing(){
   var rem=remainingByProd[key]||0;
   if(rem>0){
    var p=db.productos.find(function(pr){return String(pr.app_id||pr.id)===String(key);});
-   leftoverTotal+=unitPriceForQty(p,rem)*rem;
+   // El precio por volumen se determina con la cantidad total del producto en el carrito, aunque parte de ella forme una promoción.
+   leftoverTotal+=unitPriceForQty(p,totalQtyByProd[key])*rem;
   }
  });
  var finalTotal=Math.max(0,Number((promoTotal+leftoverTotal).toFixed(2)));
