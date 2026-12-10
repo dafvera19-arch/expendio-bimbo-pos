@@ -858,14 +858,81 @@ el('cobrar').onclick=function(){if(!turno){alert('Abre caja antes de vender.');r
 // Agrupamos únicamente por producto + promoción: las piezas promocionales se suman
 // entre sí, mientras que la pieza normal (promo_id vacío) permanece en otro renglón.
 var itemsByKey={};carrito.forEach(function(x){var p=findProd(x.id),appId=p?p.app_id:'',promoId=x.promoRefId||'',promoName=x.promoNombre||'';var key=JSON.stringify([String(appId),String(promoId)]);if(!itemsByKey[key])itemsByKey[key]={app_id:appId,cantidad:0,promo_nombre:promoName,promo_id:promoId};itemsByKey[key].cantidad+=Number(x.cantidad)||0;});var items=Object.keys(itemsByKey).map(function(k){return itemsByKey[k];});if(items.some(function(x){return !x.app_id})){alert('Hay un producto sin vínculo con Supabase. Actualiza el inventario.');return;}pendingSale={id:uid('v'),fecha:new Date().toISOString(),usuarioId:usuario.id,vendedor:usuario.nombre,turnoId:turno.id,subtotal:cartSubtotal(),total:total,efectivo:cash,tarjeta:card,metodo:method,cambio:change,dineroRecibido:received,articulos:carrito.map(function(x){return {id:x.id,nombre:x.nombre,cantidad:x.cantidad,precio:Number(x.precio),promoNombre:x.promoNombre||''};}),_rpcItems:items,descuentoManual:manual};confirmSale()};
-function confirmSale(){var v=pendingSale;if(!v||cloudBusy)return;if(v.tarjeta>0&&!confirm('¿Ya se aprobó el cobro de '+money(v.tarjeta)+' en tu terminal?'))return;cloudBusy=true;var confirmBtn=el('confirmarVentaFinal');if(confirmBtn)confirmBtn.disabled=true;cloud.rpc('registrar_venta_pos',{p_app_id:v.id,p_turno_id:v.turnoId,p_items:v._rpcItems,p_efectivo:v.efectivo,p_tarjeta:v.tarjeta,p_dinero_recibido:v.efectivo,p_cambio:v.cambio,p_venta_rapida:false,p_importe_rapido:0,p_descuento: v.descuentoManual||0}).then(function(r){if(r.error){if(String(r.error.message||'').toLowerCase().indexOf('p_descuento')>=0)throw new Error('Falta actualizar la función registrar_venta_pos en Supabase para recibir p_descuento. Aplica primero el SQL de actualización.');throw r.error;}return loadCloudData().then(function(){var saved=db.ventas.filter(function(x){return x.id===v.id})[0]||v;pendingSale=null;carrito=[];el('parteE').value='0';el('parteT').value='0';el('descuentoManual').value='';el('modalHost').innerHTML='';drawCart();drawQuick();drawShift();drawReturns();drawCash();alert('Venta registrada correctamente.\\nPiezas: '+saved.articulos.reduce(function(n,x){return n+Number(x.cantidad||0)},0)+'\\nTotal: '+money(saved.total));showTicketAtBottom(saved);});}).catch(function(e){cloudError(e);var confirmBtn=el('confirmarVentaFinal');if(confirmBtn)confirmBtn.disabled=false;}).then(function(){cloudBusy=false;});}
-el('ventaRapidaCobrar').onclick=function(){if(!turno){alert('Abre caja antes de registrar una venta.');return;}var amount=Number(el('ventaRapidaImporte').value);if(!isFinite(amount)||amount<=0){alert('Ingresa un importe mayor que cero.');return;}if(!confirm('¿Registrar una venta rápida en efectivo por '+money(amount)+'?'))return;var id=uid('v');cloud.rpc('registrar_venta_pos',{p_app_id:id,p_turno_id:turno.id,p_items:[],p_efectivo:amount,p_tarjeta:0,p_dinero_recibido:amount,p_cambio:0,p_venta_rapida:true,p_importe_rapido:amount}).then(function(r){if(r.error)throw r.error;el('ventaRapidaImporte').value='';return loadCloudData().then(function(){var v=db.ventas.filter(function(x){return x.id===id})[0];if(v){alert('Venta rápida registrada correctamente.\\nTotal: '+money(v.total));showTicketAtBottom(v);}drawCash();drawShift();});}).catch(cloudError)};
+function confirmSale(){
+ var v=pendingSale;if(!v||cloudBusy)return;
+ if(v.tarjeta>0&&!confirm('¿Ya se aprobó el cobro de '+money(v.tarjeta)+' en tu terminal?'))return;
+ cloudBusy=true;var confirmBtn=el('confirmarVentaFinal');if(confirmBtn)confirmBtn.disabled=true;
+ posRecentSaleIds[String(v.id)]=true;
+ (v._rpcItems||[]).forEach(function(it){posRecentProductIds[String(it.app_id)]=true;});
+ cloud.rpc('registrar_venta_pos',{p_app_id:v.id,p_turno_id:v.turnoId,p_items:v._rpcItems,p_efectivo:v.efectivo,p_tarjeta:v.tarjeta,p_dinero_recibido:v.efectivo,p_cambio:v.cambio,p_venta_rapida:false,p_importe_rapido:0,p_descuento:v.descuentoManual||0}).then(function(r){
+  if(r.error){if(String(r.error.message||'').toLowerCase().indexOf('p_descuento')>=0)throw new Error('Falta actualizar la función registrar_venta_pos en Supabase para recibir p_descuento. Aplica primero el SQL de actualización.');throw r.error;}
+  // La RPC confirmó la operación: actualizar la pantalla sin esperar una recarga global.
+  var saved={id:v.id,fecha:v.fecha,usuarioId:v.usuarioId,vendedor:v.vendedor,turnoId:v.turnoId,subtotal:v.subtotal,total:v.total,efectivo:v.efectivo,tarjeta:v.tarjeta,metodo:v.metodo,estado:'registrada',cambio:v.cambio,articulos:v.articulos.map(function(a){return {id:a.id,nombre:a.nombre,cantidad:a.cantidad,precio:a.precio,promoNombre:a.promoNombre||''};}),descuentoManual:v.descuentoManual||0};
+  var idx=db.ventas.findIndex(function(x){return String(x.id)===String(saved.id);});if(idx<0)db.ventas.unshift(saved);else db.ventas[idx]=saved;
+  (v._rpcItems||[]).forEach(function(it){var p=db.productos.find(function(x){return String(x.app_id)===String(it.app_id);});if(p)p.stock=Math.max(0,Number(p.stock||0)-Number(it.cantidad||0));});
+  pendingSale=null;carrito=[];el('parteE').value='0';el('parteT').value='0';el('descuentoManual').value='';el('modalHost').innerHTML='';
+  drawCart();drawQuick();drawShift();drawReturns();drawCash();showTicketAtBottom(saved);
+  // Los datos definitivos de Supabase se sincronizan después, sin bloquear el cobro.
+  syncSaleInBackground(v);
+  setTimeout(function(){delete posRecentSaleIds[String(v.id)];(v._rpcItems||[]).forEach(function(it){delete posRecentProductIds[String(it.app_id)];});},15000);
+ }).catch(function(e){delete posRecentSaleIds[String(v.id)];(v._rpcItems||[]).forEach(function(it){delete posRecentProductIds[String(it.app_id)];});cloudError(e);var b=el('confirmarVentaFinal');if(b)b.disabled=false;}).then(function(){cloudBusy=false;});
+}
+el('ventaRapidaCobrar').onclick=function(){if(!turno){alert('Abre caja antes de registrar una venta.');return;}var amount=Number(el('ventaRapidaImporte').value);if(!isFinite(amount)||amount<=0){alert('Ingresa un importe mayor que cero.');return;}if(!confirm('¿Registrar una venta rápida en efectivo por '+money(amount)+'?'))return;var id=uid('v'),v={id:id,fecha:new Date().toISOString(),usuarioId:usuario.id,vendedor:usuario.nombre,turnoId:turno.id,subtotal:amount,total:amount,efectivo:amount,tarjeta:0,metodo:'Venta rápida',estado:'registrada',articulos:[{id:null,nombre:'Venta rápida (sin detalle de productos)',cantidad:1,precio:amount}],_rpcItems:[]};posRecentSaleIds[String(id)]=true;cloud.rpc('registrar_venta_pos',{p_app_id:id,p_turno_id:turno.id,p_items:[],p_efectivo:amount,p_tarjeta:0,p_dinero_recibido:amount,p_cambio:0,p_venta_rapida:true,p_importe_rapido:amount}).then(function(r){if(r.error)throw r.error;el('ventaRapidaImporte').value='';db.ventas.unshift(v);drawCash();drawShift();showTicketAtBottom(v);syncSaleInBackground(v);setTimeout(function(){delete posRecentSaleIds[String(id)];},15000);}).catch(function(e){delete posRecentSaleIds[String(id)];cloudError(e);});};
 el('guardarPromo').onclick=function(){if(usuario.rol!=='admin')return;var ids=[].slice.call(document.querySelectorAll('.promoProdCheck:checked')).map(function(x){return x.value}),name=el('promoNombre').value.trim(),price=Number(el('promoPrecio').value);if(!name||!ids.length||el('promoPrecio').value===''||price<0){alert('Completa nombre, precio y productos.');return;}var row={id:uid('pr'),nombre:name,productos:ids,unidades:2,precio:price,activa:el('promoActiva').value==='true'};cloud.from('promociones').insert(row).then(function(r){if(r.error)throw r.error;db.promos.push(row);el('promoNombre').value='';el('promoPrecio').value='';drawPromos();drawPromosQuick();}).catch(cloudError)};
 el('listaPromos').onclick=function(e){var id=e.target.dataset.togglepromo;if(id){var promo=db.promos.filter(function(x){return x.id===id})[0];if(!promo)return;cloud.from('promociones').update({activa:!promo.activa}).eq('id',id).then(function(r){if(r.error)throw r.error;promo.activa=!promo.activa;drawPromos();drawPromosQuick();}).catch(cloudError);return;}id=e.target.dataset.delpromo;if(id&&confirm('¿Eliminar esta promoción?')){cloud.from('promociones').delete().eq('id',id).then(function(r){if(r.error)throw r.error;db.promos=db.promos.filter(function(x){return x.id!==id});drawPromos();drawPromosQuick();}).catch(cloudError);}};
 el('guardarTicket').onclick=function(){var t={id:true,nombre:el('ticketNombre').value.trim()||'EXPENDIO BIMBO',direccion:el('ticketDireccion').value.trim(),telefono:el('ticketTelefono').value.trim(),mensaje:el('ticketMensaje').value.trim(),vendedor:el('ticketVendedor').checked};cloud.from('configuracion_ticket').upsert(t,{onConflict:'id'}).then(function(r){if(r.error)throw r.error;db.ticket=t;alert('Configuración del ticket guardada en Supabase.');}).catch(cloudError)};
 function drawUsers(){el('listaUsuarios').innerHTML=db.usuarios.map(function(u){return '<div class="item"><div class="desc"><b>'+safe(u.nombre)+'</b><small>'+safe(u.correo||'')+' · '+(u.rol==='admin'?'Administrador':'Vendedor')+' · '+(u.activo?'Activo':'Inactivo')+'</small></div></div>';}).join('')||'<div class="empty">Sin usuarios visibles.</div>';}
-// Sincronización en vivo de cambios de inventario y ventas en otros dispositivos.
-function startRealtime(){cloud.from('productos').on('*',function(){loadCloudData().catch(function(){});}).subscribe();cloud.from('ventas').on('INSERT',function(){loadCloudData().catch(function(){});}).subscribe();}
+// Sincronización en vivo optimizada: un cambio puntual no recarga todo el POS.
+var posRecentSaleIds={};
+var posRecentProductIds={};
+function refreshOneProduct(appId){
+ if(!appId)return Promise.resolve();
+ return cloud.from('productos').select('*').eq('app_id',appId).limit(1).then(function(r){
+  if(r.error)throw r.error;
+  var idx=db.productos.findIndex(function(p){return String(p.app_id)===String(appId);});
+  if(r.data&&r.data.length){var mapped=dbProduct(r.data[0]);if(idx<0)db.productos.push(mapped);else db.productos[idx]=mapped;}
+  else if(idx>=0)db.productos.splice(idx,1);
+  drawProducts();drawQuick();drawCart();
+ }).catch(function(e){console.warn('No se pudo sincronizar el producto actualizado:',e);});
+}
+function startRealtime(){
+ cloud.from('productos').on('*',function(payload){
+  var row=(payload&&payload.eventType==='DELETE')?payload.old:(payload&&payload.new);
+  var appId=row&&row.app_id;if(!appId||posRecentProductIds[String(appId)])return;
+  refreshOneProduct(appId);
+ }).subscribe();
+ cloud.from('ventas').on('INSERT',function(payload){
+  var row=payload&&payload.new,appId=row&&row.app_id;
+  if(appId&&posRecentSaleIds[String(appId)])return;
+  if(!row||!row.id)return;
+  cloud.from('detalle_ventas').select('*').eq('venta_id',row.id).order('id',{ascending:true}).then(function(dr){
+   if(dr.error)throw dr.error;
+   var mapped=dbSale(row,dr.data||[]),idx=db.ventas.findIndex(function(v){return String(v.id)===String(mapped.id);});
+   if(idx<0)db.ventas.unshift(mapped);else db.ventas[idx]=mapped;
+   drawShift();drawCash();drawReturns();
+  }).catch(function(e){console.warn('No se pudo sincronizar la venta recibida:',e);});
+ }).subscribe();
+}
+function syncSaleInBackground(v){
+ var saleQ=cloud.from('ventas').select('*').eq('app_id',v.id).limit(1);
+ var movementQ=cloud.from('movimientos_caja').select('*').eq('turno_id',v.turnoId).order('fecha',{ascending:false});
+ return Promise.all([saleQ,movementQ]).then(function(res){
+  if(res[0].error)throw res[0].error;if(res[1].error)throw res[1].error;
+  var saleRow=res[0].data&&res[0].data[0];
+  db.movimientosCaja=(db.movimientosCaja||[]).filter(function(m){return String(m.turno_id)!==String(v.turnoId);}).concat(res[1].data||[]);
+  if(!saleRow){drawShift();drawCash();return;}
+  var detailQ=cloud.from('detalle_ventas').select('*').eq('venta_id',saleRow.id).order('id',{ascending:true});
+  var productIds=(v._rpcItems||[]).map(function(x){return x.app_id;});
+  var productQ=productIds.length?cloud.from('productos').select('*').in('app_id',productIds):Promise.resolve({data:[],error:null});
+  return Promise.all([detailQ,productQ]).then(function(parts){
+   if(parts[0].error)throw parts[0].error;if(parts[1].error)throw parts[1].error;
+   var mapped=dbSale(saleRow,parts[0].data||[]),idx=db.ventas.findIndex(function(x){return String(x.id)===String(v.id);});
+   if(idx<0)db.ventas.unshift(mapped);else db.ventas[idx]=mapped;
+   (parts[1].data||[]).forEach(function(row){var product=dbProduct(row),pi=db.productos.findIndex(function(x){return String(x.app_id)===String(product.app_id);});if(pi<0)db.productos.push(product);else db.productos[pi]=product;});
+   drawProducts();drawQuick();drawShift();drawCash();drawReturns();
+  });
+ }).catch(function(e){console.warn('La venta quedó registrada, pero falló la sincronización secundaria:',e);});
+}
 
 // ===== Mejoras de interfaz solicitadas: catálogo, productos, tickets, cortes y promociones =====
 function posCategory(p){return String(p.categoria||'Sin categoría').trim()||'Sin categoría'}
