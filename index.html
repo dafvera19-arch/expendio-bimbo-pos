@@ -1105,9 +1105,40 @@ function drawCash(){
  posCutGroups=Object.keys(groups).map(function(key){return groups[key]}).sort(function(a,b){return b.dia.localeCompare(a.dia)||a.usuario.localeCompare(b.usuario)});
  el('resumenCortes').innerHTML=posCutGroups.map(function(g,i){var expected=g.cortes.reduce(function(n,x){return n+Number(x.esperado||0)},0),counted=g.cortes.reduce(function(n,x){return n+Number(x.contado||0)},0),diff=g.cortes.reduce(function(n,x){return n+Number(x.diferencia||0)},0);return '<div class="item"><div class="desc"><b>'+safe(g.dia)+' · '+safe(g.usuario)+'</b><small>'+g.cortes.length+' cortes · '+g.ventas.length+' operaciones · Total neto '+money(g.total)+' · Efectivo '+money(g.efectivo)+' · Tarjeta '+money(g.tarjeta)+' · Efectivo esperado '+money(expected)+' · Contado '+money(counted)+' · Diferencia '+money(diff)+'</small></div><button class="btn secondary" data-cut-view="'+i+'">Ver detalle</button></div>'}).join('')||'<div class="empty">No hay cortes ni ventas para los filtros seleccionados.</div>';
  el('detalleVentasCorte').innerHTML='<div class="muted">Selecciona “Ver detalle” para consultar las ventas y cortes de cada usuario.</div>';
- el('resumenCortes').onclick=function(e){var b=e.target.closest('[data-cut-view]');if(!b)return;var g=posCutGroups[Number(b.dataset.cutView)];if(!g)return;var sales='<h3>Operaciones registradas</h3>'+(g.ventas.length?'<table><tr><th>Hora</th><th>Folio</th><th>Importe original</th><th>Pago</th><th>Estado</th></tr>'+g.ventas.map(function(v){return '<tr><td>'+safe(new Date(v.fecha).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}))+'</td><td>'+safe(v.id)+'</td><td>'+money(v.total)+'</td><td>'+safe(v.metodo)+'</td><td>'+(v.estado==='cancelada'?'CANCELADA':'VIGENTE')+'</td></tr>'}).join('')+'</table>':'<div class="muted">No hay operaciones en este corte.</div>');var cuts='<h3 style="margin-top:14px">Cortes de caja</h3>'+(g.cortes.length?g.cortes.map(function(x){return '<div class="item"><div class="desc"><b>'+safe(fmtDate(x.apertura))+' – '+(x.cierre?safe(fmtDate(x.cierre)):'Abierto')+'</b><small>Fondo '+money(x.fondo)+' · Esperado '+money(x.esperado||0)+' · Contado '+money(x.contado||0)+' · Diferencia '+money(x.diferencia||0)+'</small></div></div>'}).join(''):'<div class="muted">No hay turnos/cortes registrados ese día.</div>');el('detalleVentasCorte').innerHTML='<h3>'+safe(g.dia)+' · '+safe(g.usuario)+'</h3>'+sales+cuts};
+ el('resumenCortes').onclick=function(e){var b=e.target.closest('[data-cut-view]');if(!b)return;var g=posCutGroups[Number(b.dataset.cutView)];if(!g)return;posRenderCutDetail(g);};
  el('historialTurnos').innerHTML=db.turnos.slice().map(function(x){return '<div class="item"><div class="desc"><b>'+safe(x.usuario)+'</b><small>'+safe(fmtDate(x.apertura))+' – '+(x.cierre?safe(fmtDate(x.cierre)):'Abierta')+' · Fondo '+money(x.fondo)+' · Esperado '+money(x.esperado||0)+' · Contado '+money(x.contado||0)+' · Diferencia '+money(x.diferencia||0)+'</small></div></div>'}).join('')||'<div class="empty">Sin turnos registrados.</div>';
 }
+
+// Desglose completo del corte seleccionado: ventas, pagos, gastos y diferencias.
+function posRenderCutDetail(g){
+ var cutIds=g.cortes.map(function(x){return String(x.id)});
+ var relatedMoves=(db.movimientosCaja||[]).filter(function(m){return cutIds.indexOf(String(m.turno_id))>=0;});
+ var expenses=relatedMoves.filter(function(m){var tag=String(m.tipo||m.tipo_movimiento||m.categoria||'').toLowerCase();var concept=String(m.concepto||m.descripcion||'').toLowerCase();return tag.indexOf('gasto')>=0||tag.indexOf('egreso')>=0||concept.indexOf('gasto')>=0;});
+ var expenseCash=expenses.reduce(function(n,m){return n+Math.abs(Number(m.efectivo||0));},0);
+ var expenseCard=expenses.reduce(function(n,m){return n+Math.abs(Number(m.tarjeta||0));},0);
+ var expenseTotal=expenseCash+expenseCard;
+ var validSales=g.ventas.filter(function(v){return v.estado!=='cancelada';}).length;
+ var expectedCash=g.cortes.reduce(function(n,x){return n+Number(x.esperado||0);},0);
+ var countedCash=g.cortes.reduce(function(n,x){return n+Number(x.contado||0);},0);
+ var differenceCash=g.cortes.reduce(function(n,x){return n+Number(x.diferencia||0);},0);
+ var expectedCard=g.cortes.reduce(function(n,x){return n+Number(x.tarjeta_esperada||x.esperado_tarjeta||0);},0);
+ var countedCard=g.cortes.reduce(function(n,x){return n+Number(x.tarjeta_contada||x.contado_tarjeta||0);},0);
+ var differenceCard=g.cortes.reduce(function(n,x){return n+Number(x.diferencia_tarjeta||0);},0);
+ var expectedTotal=expectedCash+expectedCard, countedTotal=countedCash+countedCard;
+ var differenceTotal=differenceCash+differenceCard;
+ var stats='<div class="grid" style="margin:12px 0">'+
+ '<div class="stat">Total neto<b>'+money(g.total)+'</b></div>'+ 
+ '<div class="stat">Efectivo<b>'+money(g.efectivo)+'</b></div>'+ 
+ '<div class="stat">Tarjeta<b>'+money(g.tarjeta)+'</b></div>'+ 
+ '<div class="stat">Gastos<b>'+money(expenseTotal)+'</b><small>Efectivo '+money(expenseCash)+' · Tarjeta '+money(expenseCard)+'</small></div>'+ 
+ '<div class="stat">Número de ventas<b>'+validSales+'</b><small>'+g.ventas.length+' operaciones incluyendo canceladas</small></div>'+ 
+ '<div class="stat">Diferencia<b>'+money(differenceTotal||differenceCash)+'</b><small>Efectivo '+money(differenceCash)+' · Tarjeta '+money(differenceCard)+'</small></div></div>';
+ var sales='<h3>Operaciones registradas</h3>'+(g.ventas.length?'<table><tr><th>Hora</th><th>Folio</th><th>Importe</th><th>Pago</th><th>Estado</th></tr>'+g.ventas.map(function(v){return '<tr><td>'+safe(new Date(v.fecha).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}))+'</td><td>'+safe(v.id)+'</td><td>'+money(v.total)+'</td><td>'+safe(v.metodo)+'</td><td>'+(v.estado==='cancelada'?'CANCELADA':'VIGENTE')+'</td></tr>';}).join('')+'</table>':'<div class="muted">No hay operaciones en este corte.</div>');
+ var expensesHtml='<h3 style="margin-top:14px">Desglose de gastos</h3>'+(expenses.length?'<table><tr><th>Fecha</th><th>Concepto</th><th>Efectivo</th><th>Tarjeta</th><th>Total</th></tr>'+expenses.map(function(m){var ec=Math.abs(Number(m.efectivo||0)),et=Math.abs(Number(m.tarjeta||0));return '<tr><td>'+safe(fmtDate(m.fecha))+'</td><td>'+safe(m.concepto||m.descripcion||m.tipo||'Gasto')+'</td><td>'+money(ec)+'</td><td>'+money(et)+'</td><td>'+money(ec+et)+'</td></tr>';}).join('')+'</table>':'<div class="muted">No hay gastos identificados en los movimientos de este corte.</div>');
+ var cuts='<h3 style="margin-top:14px">Cortes de caja y diferencias</h3>'+(g.cortes.length?'<table><tr><th>Turno</th><th>Fondo</th><th>Efectivo esperado</th><th>Efectivo contado</th><th>Diferencia</th></tr>'+g.cortes.map(function(x){return '<tr><td>'+safe(fmtDate(x.apertura))+' – '+(x.cierre?safe(fmtDate(x.cierre)):'Abierto')+'</td><td>'+money(x.fondo)+'</td><td>'+money(x.esperado||0)+'</td><td>'+money(x.contado||0)+'</td><td>'+money(x.diferencia||0)+'</td></tr>';}).join('')+'</table><p class="muted">Tarjeta esperada: '+money(expectedCard)+' · Tarjeta comprobada: '+money(countedCard)+' · Diferencia de tarjeta: '+money(differenceCard)+' · Total esperado: '+money(expectedTotal||expectedCash)+' · Total contado: '+money(countedTotal||countedCash)+'</p>':'<div class="muted">No hay turnos/cortes registrados ese día.</div>');
+ el('detalleVentasCorte').innerHTML='<h3>'+safe(g.dia)+' · '+safe(g.usuario)+'</h3>'+stats+sales+expensesHtml+cuts;
+}
+
 el('corteDiaFiltro').onchange=drawCash;el('corteUsuarioFiltro').onchange=drawCash;
 
 // Tickets: historial seleccionable con vista previa en la misma pantalla.
