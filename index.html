@@ -597,24 +597,31 @@ function computeCartPricing(){
   var bundleUnits=Math.max(1,Number(pr.unidades)||2);
   var bundlePrice=Number(pr.precio)||0;
   var eligibleIds=(Array.isArray(pr.productos)?pr.productos:[pr.a,pr.b]).filter(Boolean).map(String);
-  var eligibleQty=0;
-  eligibleIds.forEach(function(eid){
+  var eligibleKeys=eligibleIds.map(function(eid){
    var p=db.productos.find(function(x){return String(x.app_id||x.id)===eid||String(x.id)===eid;});
-   var key=p?(p.app_id||p.id):eid;
-   eligibleQty+=(remainingByProd[key]||0);
+   return String(p?(p.app_id||p.id):eid);
   });
-  var bundles=Math.floor(eligibleQty/bundleUnits);
+  var eligibleQty=0;
+  eligibleKeys.forEach(function(key){eligibleQty+=(remainingByProd[key]||0);});
+  var bundles;
+  if(isExclusivePromo(pr)){
+   bundles=eligibleKeys.length===2?Math.min(remainingByProd[eligibleKeys[0]]||0,remainingByProd[eligibleKeys[1]]||0):0;
+  }else{
+   bundles=Math.floor(eligibleQty/bundleUnits);
+  }
   if(bundles>0){
-   var toConsume=bundles*bundleUnits;
-   eligibleIds.forEach(function(eid){
-    if(toConsume<=0)return;
-    var p=db.productos.find(function(x){return String(x.app_id||x.id)===eid||String(x.id)===eid;});
-    var key=p?(p.app_id||p.id):eid;
-    var avail=remainingByProd[key]||0;
-    var take=Math.min(avail,toConsume);
-    remainingByProd[key]=avail-take;
-    toConsume-=take;
-   });
+   if(isExclusivePromo(pr)){
+    eligibleKeys.forEach(function(key){remainingByProd[key]=Math.max(0,(remainingByProd[key]||0)-bundles);});
+   }else{
+    var toConsume=bundles*bundleUnits;
+    eligibleKeys.forEach(function(key){
+     if(toConsume<=0)return;
+     var avail=remainingByProd[key]||0;
+     var take=Math.min(avail,toConsume);
+     remainingByProd[key]=avail-take;
+     toConsume-=take;
+    });
+   }
    promoTotal+=bundles*bundlePrice;
    labels.push(pr.nombre+' ('+bundles+'x)');
   }
@@ -690,6 +697,58 @@ el('buscar').onclick=searchUI;el('scan').addEventListener('keydown',function(e){
 el('buscarRed').onclick=async function(){var code=el('scan').value.trim();if(!code){alert('Escanea o escribe un código primero.');return}el('redResultado').textContent='Consultando catálogo externo…';try{var r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json');var j=await r.json();if(j.status!==1||!j.product){el('redResultado').innerHTML='<p class="muted">No se encontró el código en Open Food Facts. Captúralo manualmente.</p>';return}var p=j.product;el('redResultado').innerHTML='<div class="item">'+(p.image_front_url?'<img class="product-img" src="'+safe(p.image_front_url)+'">':'')+'<div class="desc"><b>'+safe(p.product_name||p.product_name_es||'Producto sin nombre')+'</b><small>'+safe(p.brands||'')+' · '+safe(p.quantity||'')+'</small></div><label style="font-weight:normal"><input type="checkbox" id="incluirDescripcionRed" checked style="width:auto;min-height:0"> Agregar descripción encontrada</label><button class="btn" id="usarRed">Usar datos</button></div>';el('usarRed').onclick=function(){el('nombre').value=p.product_name_es||p.product_name||'';el('codigo').value=code;el('categoria').value=p.categories||'';el('imagen').value=p.image_front_url||p.image_url||'';el('gramos').value=p.product_quantity||'';el('descripcion').value=el('incluirDescripcionRed').checked?(p.generic_name||p.product_name||p.product_name_es||'')+' '+(p.brands||'')+' '+(p.quantity||''):'';showTab('productos')}}catch(e){el('redResultado').textContent='No fue posible consultar internet. Comprueba la conexión o captura el producto manualmente.'}};
 function changePay(){var t=cartTotal(),m=el('metodo').value,txt='';if(m==='Efectivo'){txt='Se registrará el pago en efectivo por '+money(t)+'.'}else if(m==='Pago mixto'){var c=Number(el('parteE').value)||0,k=Number(el('parteT').value)||0;txt='Suma de pagos: '+money(c+k)+(Math.abs(c+k-t)<.005?' · Correcto':' · Debe coincidir con el total')}else txt='Confirma el cobro en tu terminal y registra el método de pago.';el('cambio').textContent=txt}
 el('metodo').onchange=function(){el('efectivo').classList.toggle('hidden',this.value!=='Efectivo');el('mixto').classList.toggle('hidden',this.value!=='Pago mixto');changePay()};['parteE','parteT'].forEach(function(id){el(id).oninput=changePay});el('vaciar').onclick=function(){if(confirm('¿Vaciar la venta actual?')){carrito=[];drawCart()}};
+function buildPromoRpcItems(){
+ var remaining=carrito.map(function(x){return Number(x.cantidad)||0;});
+ var assignments=carrito.map(function(x){return x.promoRefId?String(x.promoRefId):'';});
+ (db.promos||[]).filter(function(pr){return !!pr.activa;}).forEach(function(pr){
+  var ids=promoProducts(pr).map(String),keys=ids.map(function(id){
+   var p=db.productos.find(function(x){return String(x.app_id||x.id)===id||String(x.id)===id;});
+   return String(p?(p.app_id||p.id):id);
+  });
+  if(isExclusivePromo(pr)){
+   if(keys.length!==2)return;
+   var available=keys.map(function(key){
+    return carrito.reduce(function(n,x,i){
+     var p=findProd(x.id),k=String(p?(p.app_id||p.id):x.id);
+     return n+(k===key&&!x.promoRefId?remaining[i]:0);
+    },0);
+   });
+   var bundles=Math.min(available[0],available[1]);
+   if(bundles<=0)return;
+   keys.forEach(function(key){
+    var need=bundles;
+    carrito.forEach(function(x,i){
+     var p=findProd(x.id),k=String(p?(p.app_id||p.id):x.id);
+     if(k!==key||x.promoRefId||need<=0)return;
+     var take=Math.min(remaining[i],need);
+     if(take>0){assignments[i]=String(pr.id);remaining[i]-=take;need-=take;}
+    });
+   });
+  }else{
+   var unitCount=Math.max(1,Number(pr.unidades)||2),total=0;
+   carrito.forEach(function(x,i){
+    var p=findProd(x.id),k=String(p?(p.app_id||p.id):x.id);
+    if(keys.indexOf(k)>=0&&!x.promoRefId)total+=remaining[i];
+   });
+   var bundles=Math.floor(total/unitCount),need=bundles*unitCount;
+   if(need<=0)return;
+   carrito.forEach(function(x,i){
+    var p=findProd(x.id),k=String(p?(p.app_id||p.id):x.id);
+    if(keys.indexOf(k)<0||x.promoRefId||need<=0)return;
+    var take=Math.min(remaining[i],need);
+    if(take>0){assignments[i]=String(pr.id);remaining[i]-=take;need-=take;}
+   });
+  }
+ });
+ var grouped={};
+ carrito.forEach(function(x,i){
+  var p=findProd(x.id),appId=p?p.app_id:'',promoId=assignments[i]||'',key=JSON.stringify([String(appId),String(promoId)]);
+  if(!grouped[key])grouped[key]={app_id:appId,cantidad:0,promo_nombre:promoId?(db.promos.find(function(pr){return String(pr.id)===promoId;})||{}).nombre||'':'',promo_id:promoId};
+  grouped[key].cantidad+=Number(x.cantidad)||0;
+ });
+ return Object.keys(grouped).map(function(k){return grouped[k];});
+}
+
 el('cobrar').onclick=function(){if(!turno){alert('Abre caja antes de vender.');return}if(!carrito.length){alert('Agrega productos.');return}var t=cartTotal(),m=el('metodo').value,c=0,k=0,r=t;if(m==='Efectivo'){c=t}else if(m==='Tarjeta'){k=t;if(!confirm('¿Ya se aprobó el cobro de '+money(t)+' en tu terminal?'))return}else{c=Number(el('parteE').value)||0;k=Number(el('parteT').value)||0;if(Math.abs(c+k-t)>.005){alert('Efectivo más tarjeta debe ser igual al total.');return}if(k&&!confirm('¿Ya se aprobó el cobro de '+money(k)+' en tu terminal?'))return}for(var i=0;i<carrito.length;i++){var p=findProd(carrito[i].id);if(!p||p.stock<carrito[i].cantidad){alert('Existencias insuficientes: '+carrito[i].nombre);return}}var items=carrito.map(function(x){return{id:x.id,nombre:x.nombre,cantidad:x.cantidad,precio:Number(x.precio),promoNombre:x.promoNombre||''}});pendingSale={id:uid('v'),fecha:new Date().toISOString(),usuarioId:usuario.id,vendedor:usuario.nombre,turnoId:turno.id,total:t,efectivo:c,tarjeta:k,metodo:m,cambio:0,articulos:items,descuento:0};confirmSale()};
 el('ventaRapidaCobrar').onclick=function(){if(!turno){alert('Abre caja antes de registrar una venta.');return}var amount=Number(el('ventaRapidaImporte').value);if(!isFinite(amount)||amount<=0){alert('Ingresa un importe mayor que cero.');return}if(!confirm('¿Registrar una venta rápida en efectivo por '+money(amount)+'?'))return;var v={id:uid('v'),fecha:new Date().toISOString(),usuarioId:usuario.id,vendedor:usuario.nombre,turnoId:turno.id,total:amount,efectivo:amount,tarjeta:0,metodo:'Efectivo · Venta rápida',cambio:0,articulos:[{id:null,nombre:'Venta rápida (sin detalle de productos)',cantidad:1,precio:amount}],descuento:0,ventaRapida:true};db.ventas.push(v);save();el('ventaRapidaImporte').value='';drawShift();drawCash();showTicketPreview(v,false)};
 function ticketText(v){var cfg=db.ticket||{};var s=(cfg.nombre||'EXPENDIO BIMBO')+'\n'+(cfg.direccion||'')+'\n'+(cfg.telefono||'')+'\nComprobante de venta\n'+fmtDate(v.fecha)+'\nFolio: '+v.id+'\n'+(cfg.vendedor!==false?'Atendió: '+v.vendedor+'\n':'')+'--------------------------\n';v.articulos.forEach(function(x){s+=x.nombre+'\n'+x.cantidad+' x '+money(x.precio)+' = '+money(x.cantidad*x.precio)+'\n'+(x.promoNombre?'Promoción: '+x.promoNombre+'\n':'')});s+='--------------------------\n'+(Number(v.descuentoManual||0)>0?'Subtotal: '+money(v.subtotal||((Number(v.total)||0)+(Number(v.descuentoManual)||0)))+'\nDescuento manual: -'+money(v.descuentoManual)+'\n':'')+'TOTAL: '+money(v.total)+'\nPago: '+v.metodo+'\n'+(cfg.mensaje||'¡Gracias por su compra!');return s}
@@ -857,7 +916,7 @@ el('tabla').onclick=function(e){
 el('cobrar').onclick=function(){if(!turno){alert('Abre caja antes de vender.');return;}if(!carrito.length){alert('Agrega productos.');return;}var promoGroups={};carrito.forEach(function(x){if(x.promoRefId){var key=String(x.promoId||'');if(!promoGroups[key])promoGroups[key]={promo:x.promoRefId,lines:[]};promoGroups[key].lines.push(x);}});for(var pg in promoGroups){var group=promoGroups[pg],pr=db.promos.find(function(x){return String(x.id)===String(group.promo)});if(pr&&isExclusivePromo(pr)){var counts={};var units=0;group.lines.forEach(function(x){var product=findProd(x.id),productKey=String(product?(product.app_id||product.id):x.id);counts[productKey]=(counts[productKey]||0)+Number(x.cantidad||0);units+=Number(x.cantidad||0);});var expected=promoProducts(pr).map(String);if(units!==2||Object.keys(counts).length!==2||expected.length!==2||!counts[expected[0]]||!counts[expected[1]]||counts[expected[0]]!==1||counts[expected[1]]!==1){alert('La promoción exclusiva «'+pr.nombre+'» debe conservar exactamente una unidad de cada uno de sus dos productos. Corrige el carrito antes de cobrar.');return;}}}var total=cartTotal(),manual=manualDiscount(),method=el('metodo').value,cash=0,card=0,received=total,change=0;if(method==='Efectivo'){cash=total;}else if(method==='Tarjeta'){card=total;}else{cash=Number(el('parteE').value)||0;card=Number(el('parteT').value)||0;if(Math.abs(cash+card-total)>.005){alert('Efectivo más tarjeta debe ser igual al total.');return;}received=cash;}// Supabase no acepta dos renglones del mismo producto dentro de la misma promoción.
 // Agrupamos únicamente por producto + promoción: las piezas promocionales se suman
 // entre sí, mientras que la pieza normal (promo_id vacío) permanece en otro renglón.
-var itemsByKey={};carrito.forEach(function(x){var p=findProd(x.id),appId=p?p.app_id:'',promoId=x.promoRefId||'',promoName=x.promoNombre||'';var key=JSON.stringify([String(appId),String(promoId)]);if(!itemsByKey[key])itemsByKey[key]={app_id:appId,cantidad:0,promo_nombre:promoName,promo_id:promoId};itemsByKey[key].cantidad+=Number(x.cantidad)||0;});var items=Object.keys(itemsByKey).map(function(k){return itemsByKey[k];});if(items.some(function(x){return !x.app_id})){alert('Hay un producto sin vínculo con Supabase. Actualiza el inventario.');return;}pendingSale={id:uid('v'),fecha:new Date().toISOString(),usuarioId:usuario.id,vendedor:usuario.nombre,turnoId:turno.id,subtotal:cartSubtotal(),total:total,efectivo:cash,tarjeta:card,metodo:method,cambio:change,dineroRecibido:received,articulos:carrito.map(function(x){return {id:x.id,nombre:x.nombre,cantidad:x.cantidad,precio:Number(x.precio),promoNombre:x.promoNombre||''};}),_rpcItems:items,descuentoManual:manual};confirmSale()};
+var items=buildPromoRpcItems();if(items.some(function(x){return !x.app_id})){alert('Hay un producto sin vínculo con Supabase. Actualiza el inventario.');return;}pendingSale={id:uid('v'),fecha:new Date().toISOString(),usuarioId:usuario.id,vendedor:usuario.nombre,turnoId:turno.id,subtotal:cartSubtotal(),total:total,efectivo:cash,tarjeta:card,metodo:method,cambio:change,dineroRecibido:received,articulos:carrito.map(function(x){return {id:x.id,nombre:x.nombre,cantidad:x.cantidad,precio:Number(x.precio),promoNombre:x.promoNombre||''};}),_rpcItems:items,descuentoManual:manual};confirmSale()};
 function confirmSale(){
  var v=pendingSale;if(!v||cloudBusy)return;
  if(v.tarjeta>0&&!confirm('¿Ya se aprobó el cobro de '+money(v.tarjeta)+' en tu terminal?'))return;
