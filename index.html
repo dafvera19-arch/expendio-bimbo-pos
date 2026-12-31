@@ -1043,7 +1043,10 @@ drawQuick=function(){
  var groups={},escapeHtml=function(value){
   return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
  };
- db.productos.slice().filter(function(p){return p.activo!==false;}).sort(function(a,b){
+ db.productos.slice().filter(function(p){
+  var stock=Number(p.stock);
+  return p.activo!==false&&Number.isFinite(stock)&&stock>0;
+ }).sort(function(a,b){
   var c=posCategory(a).localeCompare(posCategory(b),'es');
   return c||String(a.nombre||'').localeCompare(String(b.nombre||''),'es');
  }).forEach(function(p){
@@ -1073,7 +1076,7 @@ drawQuick=function(){
   });
   html+='</div></div>';
  });
- el('atajos').innerHTML=html||'<div class="empty">No hay productos registrados en el inventario.</div>';
+ el('atajos').innerHTML=html||'<div class="empty">No hay productos con existencias disponibles para venta manual.</div>';
 };
 // En ventas, el lector solo consulta códigos existentes en el catálogo central.
 function searchUI(){
